@@ -1,0 +1,74 @@
+version: '3.8'
+services:
+  base:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: dispensacion
+      MYSQL_USER: dispensacion
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_clave
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_raiz
+    secrets:
+      - source: bd
+        target: mysql_clave
+      - source: raiz_bd
+        target: mysql_raiz
+    volumes:
+      - datos_mysql:/var/lib/mysql
+    networks:
+      - privada
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.bd_dispensacion == si
+  dispensacion:
+    image: ${IMAGEN}
+    environment:
+      SERVER_PORT: '8083'
+      SPRING_PROFILES_ACTIVE: nube
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      SPRING_DATASOURCE_URL: jdbc:mysql://base:3306/dispensacion?sslMode=REQUIRED&connectionTimeZone=UTC
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      SPRING_FLYWAY_LOCATIONS: classpath:bd/mysql
+      SPRING_FLYWAY_CONNECT_RETRIES: "10"
+      SPRING_JPA_PROPERTIES_HIBERNATE_JDBC_TIME_ZONE: UTC
+      SPRING_DATASOURCE_USERNAME: dispensacion
+      SPRING_H2_CONSOLE_ENABLED: 'false'
+      AWS_REGION: ${AWS_REGION}
+      RECETAYA_SQS_HABILITADA: 'true'
+      RECETAYA_SQS_SOLICITUDES: ${COLA_SOLICITUDES}
+      RECETAYA_SQS_RESULTADOS: ${COLA_RECETAS}
+      RECETAYA_SQS_RESULTADOS_RECETAS: ${COLA_RECETAS}
+      RECETAYA_SQS_RESULTADOS_DISPENSACION: ${COLA_DISPENSACION}
+    secrets:
+    - source: jwt
+      target: recetaya.seguridad.jwt.secreto
+    - source: bd
+      target: spring.datasource.password
+    networks:
+    - privada
+    ports:
+    - target: 8083
+      published: 8083
+      protocol: tcp
+      mode: ingress
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        failure_action: rollback
+volumes:
+  datos_mysql: {}
+networks:
+  privada:
+    driver: overlay
+secrets:
+  jwt:
+    external: true
+    name: recetaya_jwt
+  bd:
+    external: true
+    name: bd_dispensacion
+  raiz_bd:
+    external: true
+    name: raiz_bd_dispensacion
