@@ -22,7 +22,8 @@ public class SolicitudConsumo {
     @Column(name = "receta_id", nullable = false, updatable = false, unique = true)
     private UUID recetaId;
 
-    @Column(name = "contenido", nullable = false, columnDefinition = "CLOB")
+    @jakarta.persistence.Lob
+    @Column(name = "contenido", nullable = false, length = org.hibernate.Length.LONG32)
     private String contenido;
 
     @Enumerated(EnumType.STRING)

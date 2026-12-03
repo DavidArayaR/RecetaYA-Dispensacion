@@ -106,3 +106,11 @@ La consola H2 local está en `http://localhost:8083/consola-h2` según la config
 ## Ramas y entrega
 
 Las ramas locales `main`, `develop` y `feature/dispensacion-service` se crearon para continuar el desarrollo separado. El historial del código se extrajo del repositorio original; no se ha configurado remoto ni se ha publicado este repositorio. Antes de entregar, completar y comprobar su URL de GitHub, mostrar `git branch -a` y `git log --oneline`, y aportar el enlace real en AVA y al docente.
+
+## EP3 — Docker, Swarm y AWS Academy
+
+Construye la imagen desde la raíz con `docker build -t recetaya/dispensacion:ep3 .`. El Dockerfile compila con Java 21 y ejecuta el JAR como usuario sin privilegios. El archivo docker-compose.yml define la aplicación y su base MySQL 8.4 privada, con almacenamiento persistente. Las réplicas de la aplicación comparten esa base.
+
+En el manager inicializa el clúster con `docker swarm init --advertise-addr IP_PRIVADA`. Obtén los comandos para sumar nodos con `docker swarm join-token manager` y `docker swarm join-token worker`. Etiqueta el nodo de datos con `docker node update --label-add bd_dispensacion=si NODO`. Prepara los secretos y variables del entorno nube siguiendo la sección EP3 del README de [Inventario](https://github.com/DavidArayaR/RecetaYA-Inventario). El despliegue de Inventario aprovisiona primero la infraestructura compartida. El workflow de este servicio prueba, publica la imagen y ejecuta `docker stack deploy --with-registry-auth -c docker-compose.yml dispensacion`. Verifica con `docker stack services dispensacion`. Usa la URL de API Gateway en Postman.
+
+En Swarm, Connector/J se conecta a MySQL y Flyway ejecuta `src/main/resources/bd/mysql`. El arranque local habitual y las pruebas Maven siguen usando H2. La primera instalación de MySQL crea bases nuevas en `datos_mysql`; los datos existentes en H2 requieren una migración aparte.
